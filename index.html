@@ -133,7 +133,7 @@ h1{font-size:25px;margin:0;font-weight:700;letter-spacing:-.5px}
       <div class="calendar" id="calendar"></div>
       <div class="calendar-help">
         <div> <strong>Shift halten:</strong> Ersten und letzten Tag anklicken, um Lerntage anzulegen.</div>
-        <div class="delete-hint"><strong>D halten:</strong> Ersten und letzten Tag anklicken, um alle Einträge im Zeitraum zu löschen.</div>
+       <div class="delete-hint"><strong>D drücken:</strong> Ersten Tag anklicken, mit der Maus zum letzten Tag fahren und diesen anklicken, um alle Einträge im Zeitraum zu löschen.</div>
       </div>
     </section>
 
@@ -660,17 +660,21 @@ if(deleteMode){
 });
 
 /* Vorschau beim Bewegen über die Tage */
-$("calendar").addEventListener("pointerover",ev=>{
-  if(!rangeAnchor)return;
-  if(!deleteMode && !ev.shiftKey)return;
+$("calendar").addEventListener("pointermove", ev => {
+  if (!rangeAnchor) return;
+  if (!deleteMode && !ev.shiftKey) return;
 
-  const day=ev.target.closest(".day");
-  if(day){
-    rangeHover=day.dataset.date;
-    renderCalendar();
-  }
+  const day = ev.target.closest(".day");
+  if (!day) return;
+
+  const newDate = day.dataset.date;
+
+  // Nur neu zeichnen, wenn tatsächlich ein anderer Tag erreicht wurde
+  if (newDate === rangeHover) return;
+
+  rangeHover = newDate;
+  renderCalendar();
 });
-
 
 /* Tastatursteuerung für Auswahl und Löschen */
 document.addEventListener("keydown", ev => {
