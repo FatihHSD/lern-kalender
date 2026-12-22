@@ -616,18 +616,20 @@ $("calendar").addEventListener("click",ev=>{
   const date=day.dataset.date;
 
   /* Löschmodus hat Vorrang vor normalen Terminklicks */
-  if(deleteMode){
-    if(!rangeAnchor){
-      rangeAnchor=date;
-      rangeHover=date;
-      selectedDate=date;
-      renderCalendar();
-    }else{
-      rangeHover=date;
-      deleteRange();
-    }
-    return;
+
+if(deleteMode){
+  if(!rangeAnchor){
+    rangeAnchor = date;
+    rangeHover = date;
+    selectedDate = date;
+    renderCalendar();
+  } else {
+    rangeHover = date;
+    deleteRange();
   }
+  return;
+}
+
 
   const eventEl=ev.target.closest("[data-event-id]");
   if(eventEl){showDetails(eventEl.dataset.eventId);return}
