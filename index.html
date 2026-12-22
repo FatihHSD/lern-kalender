@@ -3,773 +3,556 @@
 <html lang="de">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Mein Lernplaner</title>
 <style>
-:root {
-  color-scheme: dark;
-  --bg:#111318;
-  --surface:#191c24;
-  --surface2:#20242e;
-  --surface3:#292e3a;
-  --border:#303542;
-  --text:#edf0f7;
-  --muted:#929bad;
-  --primary:#9385ff;
-  --primary-bg:#302b50;
+:root{
+  color-scheme:dark;
+  --bg:#111318;--panel:#191c24;--card:#222631;
+  --hover:#2b3040;--border:#303644;--text:#edf0f7;
+  --muted:#929bad;--accent:#9385ff;--accent-bg:#302b50;
   --danger:#f07883;
 }
-* {box-sizing:border-box}
-body {
-  margin:0;
-  background:var(--bg);
-  color:var(--text);
-  font-family:Inter,system-ui,-apple-system,sans-serif;
-  font-size:14px;
-}
-button,input,select,textarea {font:inherit}
-button {cursor:pointer}
-button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible {
-  outline:2px solid var(--primary);
-  outline-offset:2px;
-}
-.app {max-width:1250px;margin:auto;padding:35px 22px 60px}
-header {
-  display:flex;justify-content:space-between;align-items:center;
-  gap:15px;margin-bottom:27px;
-}
-h1 {font-size:25px;margin:0;font-weight:750;letter-spacing:-.7px}
-.subtitle {color:var(--muted);font-size:13px;margin-top:6px}
-button {
-  background:var(--primary);color:#171522;border:0;
-  padding:10px 15px;border-radius:9px;font-weight:700;
-  transition:background .15s,transform .15s;
-}
-button:hover {filter:brightness(1.12)}
-button:active {transform:scale(.97)}
-.secondary {background:var(--primary-bg);color:#c3baff}
-.light {background:var(--surface3);color:var(--text)}
-.danger {background:#43252b;color:#ff9da5}
-.small {padding:7px 10px;font-size:12px}
-.card {
-  background:var(--surface);border:1px solid var(--border);
-  border-radius:15px;padding:22px;
-}
-.calendar-head {
-  display:flex;align-items:center;justify-content:space-between;
-  gap:12px;margin-bottom:18px;
-}
-.month-title {font-size:21px;font-weight:750}
-.nav {display:flex;gap:7px}
-.nav button {min-width:40px}
-.weekdays,.days {
-  display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:7px;
-}
-.weekday {
-  text-align:center;color:var(--muted);font-size:11px;
-  font-weight:750;padding:9px 0;
-}
-.day {
-  min-height:110px;background:var(--surface2);
-  border:1px solid var(--border);border-radius:10px;
-  padding:9px 7px;cursor:pointer;overflow:hidden;
-  user-select:none;transition:background .12s,border .12s;
-  touch-action:pan-y;
-}
-.day:hover {background:#292d3a;border-color:#625c8b}
-.day.other {opacity:.42}
-.day.today {border:1px solid var(--primary)}
-.day.selected {
-  background:#302b50;border:1px solid var(--primary);
-}
-.day.drag-selected {
-  background:#37305f;border:1px solid #a69aff;
-}
-.day-number {font-size:13px;font-weight:750;margin-bottom:7px}
-.event {
-  font-size:10px;padding:4px 5px;border-radius:5px;
-  margin-bottom:4px;overflow:hidden;text-overflow:ellipsis;
-  white-space:nowrap;font-weight:650;
-}
-.more {font-size:10px;color:var(--muted)}
-.legend {
-  display:flex;flex-wrap:wrap;gap:13px;margin-top:18px;
-}
-.legend-item {
-  display:flex;align-items:center;gap:7px;
-  font-size:12px;color:var(--muted);
-}
-.dot {width:9px;height:9px;border-radius:50%;flex-shrink:0}
-.bottom {
-  display:grid;grid-template-columns:1fr 1fr;
-  gap:16px;margin-top:17px;
-}
-.section-title {font-size:14px;font-weight:750;margin-bottom:14px}
-.group-list,.event-list {display:flex;flex-direction:column;gap:8px}
-.group-row,.event-row {
-  display:flex;align-items:center;justify-content:space-between;
-  gap:10px;padding:11px;background:var(--surface2);
-  border-radius:9px;font-size:13px;
-}
-.group-name {display:flex;align-items:center;gap:9px}
-.actions {display:flex;gap:5px}
-.actions button {padding:6px 9px;font-size:11px}
-.empty {color:var(--muted);font-size:13px;padding:10px 0}
-.bulk-bar {
-  display:none;align-items:center;justify-content:space-between;
-  gap:12px;flex-wrap:wrap;padding:13px;
-  background:var(--primary-bg);border:1px solid #514878;
-  border-radius:11px;margin-bottom:15px;
-}
-.bulk-bar.show {display:flex}
-.bulk-left {font-weight:700;color:#ded9ff}
-.bulk-controls {display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-select,input,textarea {
-  background:var(--surface2);color:var(--text);
-  border:1px solid var(--border);border-radius:8px;
-  padding:10px;width:100%;
-}
-select {cursor:pointer}
-.modal-backdrop {
-  display:none;position:fixed;inset:0;background:#000a;
-  z-index:20;align-items:center;justify-content:center;padding:15px;
-  backdrop-filter:blur(4px);
-}
-.modal-backdrop.open {display:flex}
-.modal {
-  width:100%;max-width:450px;max-height:90vh;overflow-y:auto;
-  background:#1b1e27;border:1px solid #373c49;
-  border-radius:16px;padding:23px;
-  box-shadow:0 20px 70px #0008;
-  animation:appear .16s ease-out;
-}
-@keyframes appear {
-  from {opacity:0;transform:translateY(8px) scale(.98)}
-  to {opacity:1;transform:translateY(0) scale(1)}
-}
-.modal h2 {margin:0 0 7px;font-size:20px}
-.modal-sub {color:var(--muted);font-size:12px;margin-bottom:20px}
-.field {margin-bottom:14px}
-.field label {
-  display:block;font-size:12px;font-weight:700;
-  margin-bottom:7px;color:#c7cbd6;
-}
-textarea {resize:vertical;min-height:75px}
-.color-input {height:43px;cursor:pointer}
-.modal-actions {
-  display:flex;justify-content:space-between;gap:8px;margin-top:20px;
-}
-.modal-actions .right {display:flex;gap:7px}
-.shortcut {
-  font-size:11px;color:var(--muted);margin-top:16px;
-  text-align:center;
-}
-@media(max-width:650px) {
-  .app {padding:20px 9px 35px}
-  h1 {font-size:21px}
-  .card {padding:11px}
-  .day {min-height:77px;padding:5px 3px}
-  .event {font-size:9px;padding:3px}
-  .weekday {font-size:9px}
-  .days,.weekdays {gap:3px}
-  .bottom {grid-template-columns:1fr}
-  .calendar-head {flex-wrap:wrap}
-  .month-title {font-size:18px}
-  .bulk-bar {align-items:flex-start}
-  .bulk-controls {width:100%}
-  .bulk-controls select {flex:1;min-width:100px}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:14px Inter,system-ui,sans-serif}
+button,input,select,textarea{font:inherit}
+button{border:0;border-radius:9px;padding:10px 14px;background:var(--accent);color:#171522;font-weight:700;cursor:pointer}
+button:hover{filter:brightness(1.12)}
+button:disabled{opacity:.4;cursor:not-allowed}
+.secondary{background:var(--accent-bg);color:#c8c0ff}
+.light{background:var(--hover);color:var(--text)}
+.danger{background:#45272e;color:#ff9da5}
+.small{padding:6px 9px;font-size:11px}
+input,select,textarea{width:100%;padding:10px;background:var(--card);border:1px solid var(--border);border-radius:8px;color:var(--text)}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);outline-offset:1px}
+.app{max-width:1250px;margin:auto;padding:30px 20px 60px}
+header{display:flex;align-items:center;justify-content:space-between;gap:15px;margin-bottom:25px}
+h1{font-size:25px;margin:0;letter-spacing:-.7px}
+.subtitle{font-size:12px;color:var(--muted);margin-top:5px}
+.toolbar{display:flex;gap:7px;flex-wrap:wrap}
+.card{background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:20px}
+.calendar-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:18px}
+.month{font-size:21px;font-weight:750}
+.nav{display:flex;gap:6px}
+.weekdays,.days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.weekday{text-align:center;color:var(--muted);font-size:11px;font-weight:750;padding:8px 0}
+.day{min-height:105px;background:var(--card);border:1px solid var(--border);border-radius:9px;padding:8px 6px;cursor:pointer;overflow:hidden;user-select:none;transition:.12s}
+.day:hover{background:var(--hover);border-color:#615b87}
+.day.other{opacity:.4}
+.day.today{border-color:var(--accent)}
+.day.selected{background:#302b50;border-color:var(--accent)}
+.day.range{background:#37305f;border-color:#a69aff}
+.day-number{font-weight:750;font-size:13px;margin-bottom:7px}
+.event{font-size:10px;font-weight:650;padding:4px 5px;border-radius:5px;margin-bottom:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.more{font-size:10px;color:var(--muted)}
+.legend{display:flex;flex-wrap:wrap;gap:13px;margin-top:17px}
+.legend-item,.group-name{display:flex;align-items:center;gap:8px}
+.legend-item{font-size:12px;color:var(--muted)}
+.dot{width:9px;height:9px;border-radius:50%;flex-shrink:0}
+.selection{display:none;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;background:var(--accent-bg);border:1px solid #514878;border-radius:10px;padding:12px;margin-bottom:14px}
+.selection.show{display:flex}
+.selection-controls{display:flex;gap:7px;align-items:center;flex-wrap:wrap}
+.selection select{width:auto;min-width:130px}
+.hint{font-size:11px;color:var(--muted);margin-top:15px}
+.bottom{display:grid;grid-template-columns:1fr 1fr;gap:15px;margin-top:16px}
+.section-title{font-weight:750;margin-bottom:13px}
+.group-list,.event-list{display:flex;flex-direction:column;gap:8px}
+.group-row,.event-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px;background:var(--card);border-radius:9px}
+.group-row{font-size:13px}
+.event-row strong{font-size:13px}
+.event-meta{font-size:11px;color:var(--muted);margin-top:4px}
+.empty{font-size:13px;color:var(--muted);padding:10px 0}
+.modal-bg{display:none;position:fixed;inset:0;background:#000a;backdrop-filter:blur(4px);z-index:10;align-items:center;justify-content:center;padding:15px}
+.modal-bg.open{display:flex}
+.modal{background:var(--panel);border:1px solid var(--border);border-radius:15px;padding:22px;width:100%;max-width:450px;max-height:90vh;overflow:auto;box-shadow:0 20px 70px #0008;animation:show .15s ease-out}
+@keyframes show{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:none}}
+.modal h2{font-size:19px;margin:0 0 6px}
+.modal-sub{font-size:12px;color:var(--muted);margin-bottom:20px}
+.field{margin-bottom:13px}
+.field label{display:block;font-size:12px;font-weight:700;margin-bottom:6px}
+textarea{resize:vertical;min-height:70px}
+.modal-actions{display:flex;justify-content:space-between;gap:8px;margin-top:20px}
+.right{display:flex;gap:7px}
+.color{height:42px;padding:4px;cursor:pointer}
+.file-label{display:block;cursor:pointer}
+@media(max-width:650px){
+ .app{padding:20px 9px 35px}
+ h1{font-size:21px}
+ .card{padding:11px}
+ .day{min-height:76px;padding:5px 3px}
+ .event{font-size:9px;padding:3px}
+ .weekday{font-size:9px}
+ .days,.weekdays{gap:3px}
+ .bottom{grid-template-columns:1fr}
+ .calendar-head{flex-wrap:wrap}
+ .month{font-size:18px}
+ .toolbar button{font-size:11px;padding:8px}
 }
 </style>
 </head>
 <body>
-
 <div class="app">
 <header>
-  <div>
-    <h1>📚 Mein Lernplaner</h1>
-    <div class="subtitle">Dein Studium. Deine Planung. Dein Überblick.</div>
-  </div>
-  <button onclick="openGroupModal()">+ Lerngruppe</button>
+ <div>
+  <h1>📚 Mein Lernplaner</h1>
+  <div class="subtitle">Dein Studium. Deine Planung. Dein Überblick.</div>
+ </div>
+ <div class="toolbar">
+  <button class="light" onclick="exportData()">↓ Export</button>
+  <button class="secondary" onclick="document.getElementById('importFile').click()">↑ Import</button>
+  <button onclick="openGroup()">+ Gruppe</button>
+  <input id="importFile" type="file" accept=".json,application/json" hidden>
+ </div>
 </header>
 
 <main class="card">
-  <div class="calendar-head">
-    <div class="month-title" id="monthTitle"></div>
-    <div class="nav">
-      <button class="secondary" onclick="changeMonth(-1)">←</button>
-      <button class="light" onclick="goToday()">Heute</button>
-      <button class="secondary" onclick="changeMonth(1)">→</button>
-    </div>
+ <div class="calendar-head">
+  <div class="month" id="month"></div>
+  <div class="nav">
+   <button class="secondary" onclick="changeMonth(-1)">←</button>
+   <button class="light" onclick="today()">Heute</button>
+   <button class="secondary" onclick="changeMonth(1)">→</button>
   </div>
+ </div>
 
-  <div class="bulk-bar" id="bulkBar">
-    <div class="bulk-left" id="bulkCount">0 Tage ausgewählt</div>
-    <div class="bulk-controls">
-      <select id="bulkGroup"></select>
-      <button onclick="assignBulk()">Tage zuweisen</button>
-      <button class="light" onclick="clearSelection()">✕</button>
-    </div>
+ <div class="selection" id="selection">
+  <strong id="selectionCount">0 Tage ausgewählt</strong>
+  <div class="selection-controls">
+   <select id="bulkGroup"></select>
+   <button id="assignButton" onclick="assignDays()">Zuweisen</button>
+   <button class="light" onclick="clearSelection()">✕</button>
   </div>
+ </div>
 
-  <div class="weekdays">
-    <div class="weekday">MO</div>
-    <div class="weekday">DI</div>
-    <div class="weekday">MI</div>
-    <div class="weekday">DO</div>
-    <div class="weekday">FR</div>
-    <div class="weekday">SA</div>
-    <div class="weekday">SO</div>
-  </div>
-
-  <div class="days" id="calendar"></div>
-  <div class="legend" id="legend"></div>
-  <div class="shortcut">Tipp: Ziehe mit der Maus über mehrere Tage, um sie gleichzeitig auszuwählen.</div>
+ <div class="weekdays">
+  <div class="weekday">MO</div><div class="weekday">DI</div>
+  <div class="weekday">MI</div><div class="weekday">DO</div>
+  <div class="weekday">FR</div><div class="weekday">SA</div>
+  <div class="weekday">SO</div>
+ </div>
+ <div class="days" id="calendar"></div>
+ <div class="legend" id="legend"></div>
+ <div class="hint">Shift + Klick auf einen Starttag, anschließend mit gedrückter Shift-Taste über die Tage fahren. Shift + Klick auf den Endtag bestätigt die Auswahl. Normaler Klick öffnet einen Tag.</div>
 </main>
 
 <div class="bottom">
-  <section class="card">
-    <div class="section-title">📂 Meine Lerngruppen</div>
-    <div class="group-list" id="groupList"></div>
-  </section>
-  <section class="card">
-    <div class="section-title" id="eventListTitle">📅 Termine</div>
-    <div class="event-list" id="eventList"></div>
-  </section>
+ <section class="card">
+  <div class="section-title">📂 Lerngruppen</div>
+  <div class="group-list" id="groups"></div>
+ </section>
+ <section class="card">
+  <div class="section-title" id="eventHeading">📅 Termine</div>
+  <div class="event-list" id="events"></div>
+ </section>
 </div>
 </div>
 
 <!-- Termin -->
-<div class="modal-backdrop" id="eventModal">
-<div class="modal">
+<div class="modal-bg" id="eventModal">
+ <div class="modal">
   <h2 id="eventModalTitle">Termin hinzufügen</h2>
-  <div class="modal-sub" id="eventDateLabel"></div>
+  <div class="modal-sub" id="eventDate"></div>
   <form id="eventForm">
-    <input type="hidden" id="eventId">
-    <div class="field">
-      <label for="eventTitle">Titel</label>
-      <input id="eventTitle" required placeholder="z.B. Mathe lernen">
+   <input type="hidden" id="eventId">
+   <div class="field"><label>Titel</label><input id="eventTitle" required placeholder="z.B. Mathe lernen"></div>
+   <div class="field"><label>Lerngruppe</label><select id="eventGroup"></select></div>
+   <div class="field"><label>Uhrzeit (optional)</label><input id="eventTime" type="time"></div>
+   <div class="field"><label>Beschreibung</label><textarea id="eventDescription" placeholder="Was möchtest du lernen?"></textarea></div>
+   <div class="modal-actions">
+    <button type="button" class="danger" id="deleteEventButton" onclick="deleteEvent()">Löschen</button>
+    <div class="right">
+     <button type="button" class="light" onclick="closeModal('eventModal')">Abbrechen</button>
+     <button>Speichern</button>
     </div>
-    <div class="field">
-      <label for="eventGroup">Lerngruppe / Kategorie</label>
-      <select id="eventGroup"></select>
-    </div>
-    <div class="field">
-      <label for="eventTime">Uhrzeit (optional)</label>
-      <input id="eventTime" type="time">
-    </div>
-    <div class="field">
-      <label for="eventDescription">Beschreibung</label>
-      <textarea id="eventDescription" placeholder="Was möchtest du lernen?"></textarea>
-    </div>
-    <div class="modal-actions">
-      <button type="button" class="danger" id="deleteEventBtn" onclick="deleteEvent()">Löschen</button>
-      <div class="right">
-        <button type="button" class="light" onclick="closeModal('eventModal')">Abbrechen</button>
-        <button type="submit">Speichern</button>
-      </div>
-    </div>
+   </div>
   </form>
-</div>
+ </div>
 </div>
 
-<!-- Lerngruppe -->
-<div class="modal-backdrop" id="groupModal">
-<div class="modal">
+<!-- Gruppe -->
+<div class="modal-bg" id="groupModal">
+ <div class="modal">
   <h2 id="groupModalTitle">Neue Lerngruppe</h2>
-  <div class="modal-sub">Erstelle eine Kategorie mit eigener Farbe.</div>
+  <div class="modal-sub">Name und Farbe deiner Kategorie.</div>
   <form id="groupForm">
-    <input type="hidden" id="groupId">
-    <div class="field">
-      <label for="groupName">Name</label>
-      <input id="groupName" required placeholder="z.B. Mathematik">
+   <input type="hidden" id="groupId">
+   <div class="field"><label>Name</label><input id="groupName" required placeholder="z.B. Mathematik"></div>
+   <div class="field"><label>Farbe</label><input class="color" id="groupColor" type="color" value="#9385ff"></div>
+   <div class="modal-actions">
+    <button type="button" class="danger" id="deleteGroupButton" onclick="deleteGroup()">Löschen</button>
+    <div class="right">
+     <button type="button" class="light" onclick="closeModal('groupModal')">Abbrechen</button>
+     <button>Speichern</button>
     </div>
-    <div class="field">
-      <label for="groupColor">Farbe</label>
-      <input class="color-input" id="groupColor" type="color" value="#9385ff">
-    </div>
-    <div class="modal-actions">
-      <button type="button" class="danger" id="deleteGroupBtn" onclick="deleteGroup()">Löschen</button>
-      <div class="right">
-        <button type="button" class="light" onclick="closeModal('groupModal')">Abbrechen</button>
-        <button type="submit">Speichern</button>
-      </div>
-    </div>
+   </div>
   </form>
+ </div>
 </div>
+
+<!-- Import -->
+<div class="modal-bg" id="importModal">
+ <div class="modal">
+  <h2>JSON importieren</h2>
+  <div class="modal-sub" id="importInfo"></div>
+  <p style="font-size:13px;color:var(--muted)">Wie sollen die Daten übernommen werden?</p>
+  <div class="field">
+   <label>Importmodus</label>
+   <select id="importMode">
+    <option value="merge">Zusammenführen – vorhandene Einträge behalten</option>
+    <option value="replace">Ersetzen – vorhandene Daten löschen</option>
+   </select>
+  </div>
+  <div class="modal-actions">
+   <button class="light" onclick="closeModal('importModal')">Abbrechen</button>
+   <button onclick="confirmImport()">Import starten</button>
+  </div>
+ </div>
 </div>
 
 <script>
-const STORAGE_KEY = "meinLernplaner_v1";
+"use strict";
 
-const defaults = {
-  groups:[
-    {id:"mathe",name:"Mathe",color:"#9385ff"},
-    {id:"bwl",name:"BWL",color:"#45bd89"},
-    {id:"recht",name:"Recht",color:"#e5a84c"},
-    {id:"klausuren",name:"Klausuren",color:"#ed7185"}
-  ],
-  events:[]
+// DATENFORMAT: lernplaner-backup v1
+const KEY="meinLernplaner_v1";
+const defaults={
+ groups:[
+  {id:"mathe",name:"Mathe",color:"#9385ff"},
+  {id:"bwl",name:"BWL",color:"#45bd89"},
+  {id:"recht",name:"Recht",color:"#e5a84c"},
+  {id:"klausuren",name:"Klausuren",color:"#ed7185"}
+ ],
+ events:[]
 };
 
-function loadData(){
-  try{
-    const saved=localStorage.getItem(STORAGE_KEY);
-    if(!saved)return JSON.parse(JSON.stringify(defaults));
-    const d=JSON.parse(saved);
-    if(!Array.isArray(d.groups)||!Array.isArray(d.events))
-      return JSON.parse(JSON.stringify(defaults));
-    return d;
-  }catch{return JSON.parse(JSON.stringify(defaults))}
-}
-
-let data=loadData();
-let currentDate=new Date();
-let selectedDay="";
-let selectedDate="";
+const clone=x=>JSON.parse(JSON.stringify(x));
+let data=load();
+let current=new Date();
+let selected=dateKey(new Date());
 let selectedDays=new Set();
-let drag=null;
-let suppressClick=false;
+let shiftAnchor=null;
+let pendingImport=null;
 
-function saveData(){
-  try{
-    localStorage.setItem(STORAGE_KEY,JSON.stringify(data));
-  }catch{
-    alert("Speichern fehlgeschlagen. Bitte prüfe deinen Browser-Speicher.");
-  }
+function load(){
+ try{
+  const d=JSON.parse(localStorage.getItem(KEY));
+  if(d&&Array.isArray(d.groups)&&Array.isArray(d.events))return d;
+ }catch{}
+ return clone(defaults);
 }
-
-function makeId(){
-  return Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+function save(){
+ try{localStorage.setItem(KEY,JSON.stringify(data))}
+ catch{alert("Speichern fehlgeschlagen. Bitte exportiere deine Daten als Backup.")}
 }
-
+function id(){return crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2)}
 function dateKey(d){
-  return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+ return [d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-");
 }
-
-function parseDate(key){
-  const [y,m,d]=key.split("-").map(Number);
-  return new Date(y,m-1,d,12);
+function parseDate(s){
+ const [y,m,d]=s.split("-").map(Number);
+ return new Date(y,m-1,d,12);
 }
-
-function addDays(date,n){
-  const d=new Date(date);
-  d.setDate(d.getDate()+n);
-  return d;
+function addDays(d,n){
+ const x=new Date(d);x.setDate(x.getDate()+n);return x;
 }
-
-function formatDate(key){
-  return parseDate(key).toLocaleDateString("de-DE",{
-    weekday:"long",day:"2-digit",month:"long",year:"numeric"
-  });
+function fmt(s){
+ return parseDate(s).toLocaleDateString("de-DE",{weekday:"long",day:"2-digit",month:"long",year:"numeric"});
 }
-
-function escapeHTML(v){
-  return String(v??"").replace(/[&<>"']/g,c=>({
-    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
-  })[c]);
+function esc(s){
+ return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 }
-
-function getGroup(id){
-  return data.groups.find(g=>g.id===id);
-}
-
+function group(id){return data.groups.find(g=>g.id===id)}
 function render(){
-  renderCalendar();
-  renderGroups();
-  renderEvents();
-  renderBulk();
+ renderCalendar();renderGroups();renderEvents();renderSelection();
 }
 
 function renderCalendar(){
-  const year=currentDate.getFullYear();
-  const month=currentDate.getMonth();
-  document.getElementById("monthTitle").textContent=
-    currentDate.toLocaleDateString("de-DE",{month:"long",year:"numeric"});
-
-  const first=new Date(year,month,1);
-  const offset=(first.getDay()+6)%7;
-  const start=new Date(year,month,1-offset);
-  const today=dateKey(new Date());
-  let html="";
-
-  for(let i=0;i<42;i++){
-    const day=addDays(start,i);
-    const key=dateKey(day);
-    const events=data.events.filter(e=>e.date===key)
-      .sort((a,b)=>(a.time||"").localeCompare(b.time||""));
-
-    let cls="day";
-    if(day.getMonth()!==month)cls+=" other";
-    if(key===today)cls+=" today";
-    if(key===selectedDay)cls+=" selected";
-    if(selectedDays.has(key))cls+=" drag-selected";
-
-    const visible=events.slice(0,3).map(e=>{
-      const g=getGroup(e.groupId);
-      const color=g?.color||"#929bad";
-      return `<div class="event"
-        style="background:${color}25;color:${color}"
-        title="${escapeHTML(e.title)}">
-        ${e.time?escapeHTML(e.time)+" ":""}${escapeHTML(e.title)}
-      </div>`;
-    }).join("");
-
-    const more=events.length>3?
-      `<div class="more">+${events.length-3} weitere</div>`:"";
-
-    html+=`<div class="${cls}" data-date="${key}">
-      <div class="day-number">${day.getDate()}</div>
-      ${visible}${more}
-    </div>`;
-  }
-
-  document.getElementById("calendar").innerHTML=html;
-
-  document.getElementById("legend").innerHTML=data.groups.map(g=>
-    `<div class="legend-item">
-      <span class="dot" style="background:${g.color}"></span>
-      ${escapeHTML(g.name)}
-    </div>`
-  ).join("");
+ const y=current.getFullYear(),m=current.getMonth();
+ document.getElementById("month").textContent=current.toLocaleDateString("de-DE",{month:"long",year:"numeric"});
+ const first=new Date(y,m,1),start=addDays(first,-((first.getDay()+6)%7));
+ const todayKey=dateKey(new Date());
+ let html="";
+ for(let i=0;i<42;i++){
+  const d=addDays(start,i),key=dateKey(d);
+  const list=data.events.filter(e=>e.date===key).sort((a,b)=>(a.time||"").localeCompare(b.time||""));
+  let cls="day";
+  if(d.getMonth()!==m)cls+=" other";
+  if(key===todayKey)cls+=" today";
+  if(key===selected)cls+=" selected";
+  if(selectedDays.has(key))cls+=" range";
+  const items=list.slice(0,3).map(e=>{
+   const c=group(e.groupId)?.color||"#929bad";
+   return `<div class="event" style="background:${c}25;color:${c}" title="${esc(e.title)}">${e.time?esc(e.time)+" ":""}${esc(e.title)}</div>`;
+  }).join("");
+  html+=`<div class="${cls}" data-date="${key}">
+   <div class="day-number">${d.getDate()}</div>${items}
+   ${list.length>3?`<div class="more">+${list.length-3} weitere</div>`:""}
+  </div>`;
+ }
+ document.getElementById("calendar").innerHTML=html;
+ document.getElementById("legend").innerHTML=data.groups.map(g=>
+  `<div class="legend-item"><span class="dot" style="background:${g.color}"></span>${esc(g.name)}</div>`
+ ).join("");
 }
 
 function renderGroups(){
-  const el=document.getElementById("groupList");
-  if(!data.groups.length){
-    el.innerHTML='<div class="empty">Noch keine Lerngruppen vorhanden.</div>';
-    return;
-  }
-  el.innerHTML=data.groups.map(g=>`
-    <div class="group-row">
-      <div class="group-name">
-        <span class="dot" style="background:${g.color}"></span>
-        <strong>${escapeHTML(g.name)}</strong>
-      </div>
-      <button class="light small" onclick="editGroup('${g.id}')">Bearbeiten</button>
-    </div>
-  `).join("");
+ document.getElementById("groups").innerHTML=data.groups.length?
+ data.groups.map(g=>`<div class="group-row">
+  <div class="group-name"><span class="dot" style="background:${g.color}"></span><strong>${esc(g.name)}</strong></div>
+  <button class="light small" onclick="editGroup('${g.id}')">Bearbeiten</button>
+ </div>`).join(""):'<div class="empty">Noch keine Gruppen.</div>';
 }
 
 function renderEvents(){
-  const el=document.getElementById("eventList");
-  let events;
-
-  if(selectedDay){
-    events=data.events.filter(e=>e.date===selectedDay);
-    document.getElementById("eventListTitle").textContent=
-      "📅 "+formatDate(selectedDay);
-  }else{
-    events=[...data.events].sort((a,b)=>
-      a.date.localeCompare(b.date)||
-      (a.time||"").localeCompare(b.time||"")
-    ).filter(e=>e.date>=dateKey(new Date())).slice(0,8);
-    document.getElementById("eventListTitle").textContent="📅 Nächste Termine";
-  }
-
-  if(!events.length){
-    el.innerHTML='<div class="empty">Keine Termine vorhanden.</div>';
-    return;
-  }
-
-  el.innerHTML=events.map(e=>{
-    const g=getGroup(e.groupId);
-    return `<div class="event-row">
-      <div>
-        <strong>${escapeHTML(e.title)}</strong>
-        <div style="color:var(--muted);font-size:11px;margin-top:4px">
-          ${escapeHTML(e.date)} ${e.time?"· "+escapeHTML(e.time):""}
-          · ${escapeHTML(g?.name||"Ohne Kategorie")}
-        </div>
-      </div>
-      <button class="light small" onclick="editEvent('${e.id}')">✎</button>
-    </div>`;
-  }).join("");
+ let list,heading;
+ if(selected){
+  list=data.events.filter(e=>e.date===selected);
+  heading="📅 "+fmt(selected);
+ }else{
+  list=data.events.filter(e=>e.date>=dateKey(new Date())).sort((a,b)=>a.date.localeCompare(b.date)||(a.time||"").localeCompare(b.time||"")).slice(0,10);
+  heading="📅 Nächste Termine";
+ }
+ document.getElementById("eventHeading").textContent=heading;
+ document.getElementById("events").innerHTML=list.length?list.map(e=>
+  `<div class="event-row">
+   <div><strong>${esc(e.title)}</strong>
+   <div class="event-meta">${esc(e.date)} ${e.time?"· "+esc(e.time):""} · ${esc(group(e.groupId)?.name||"Ohne Gruppe")}</div></div>
+   <button class="light small" onclick="editEvent('${e.id}')">✎</button>
+  </div>`
+ ).join(""):'<div class="empty">Keine Termine vorhanden.</div>';
 }
 
-function renderBulk(){
-  const bar=document.getElementById("bulkBar");
-  const select=document.getElementById("bulkGroup");
-  bar.classList.toggle("show",selectedDays.size>0);
-  document.getElementById("bulkCount").textContent=
-    selectedDays.size+" Tage ausgewählt";
-
-  const old=select.value;
-  select.innerHTML=data.groups.map(g=>
-    `<option value="${escapeHTML(g.id)}">${escapeHTML(g.name)}</option>`
-  ).join("");
-  if(data.groups.some(g=>g.id===old))select.value=old;
-  select.disabled=!data.groups.length;
-  bar.querySelector("button").disabled=!data.groups.length;
-}
-
-function selectDay(key){
-  selectedDay=key;
-  selectedDate=key;
-  selectedDays.clear();
-  render();
-  openEventModal();
-}
-
-function changeMonth(n){
-  currentDate.setDate(1);
-  currentDate.setMonth(currentDate.getMonth()+n);
-  selectedDays.clear();
-  render();
-}
-
-function goToday(){
-  currentDate=new Date();
-  selectedDay=dateKey(currentDate);
-  selectedDate=selectedDay;
-  selectedDays.clear();
-  render();
+function renderSelection(){
+ const active=selectedDays.size>0;
+ document.getElementById("selection").classList.toggle("show",active);
+ document.getElementById("selectionCount").textContent=selectedDays.size+" Tage ausgewählt";
+ const select=document.getElementById("bulkGroup");
+ const old=select.value;
+ select.innerHTML=data.groups.map(g=>`<option value="${esc(g.id)}">${esc(g.name)}</option>`).join("");
+ if(data.groups.some(g=>g.id===old))select.value=old;
+ select.disabled=!data.groups.length;
+ document.getElementById("assignButton").disabled=!data.groups.length;
 }
 
 function clearSelection(){
-  selectedDays.clear();
-  render();
+ selectedDays.clear();shiftAnchor=null;render();
+}
+function changeMonth(n){
+ current.setDate(1);current.setMonth(current.getMonth()+n);
+ clearSelection();render();
+}
+function today(){
+ current=new Date();selected=dateKey(current);clearSelection();render();
 }
 
-function assignBulk(){
-  const groupId=document.getElementById("bulkGroup").value;
-  const group=getGroup(groupId);
-  if(!group||!selectedDays.size)return;
-
-  let count=0;
-  for(const date of selectedDays){
-    const exists=data.events.some(e=>
-      e.date===date&&e.groupId===groupId&&
-      e.title==="Lernen: "+group.name
-    );
-    if(!exists){
-      data.events.push({
-        id:makeId(),
-        date,
-        title:"Lernen: "+group.name,
-        groupId,
-        time:"",
-        description:""
-      });
-      count++;
-    }
-  }
-
-  saveData();
-  selectedDay="";
-  selectedDays.clear();
-  render();
-  alert(count+" Lerntag"+(count===1?"":"e")+" hinzugefügt.");
-}
-
-// Drag-Auswahl der Tage
+// SHIFT-AUSWAHL:
+// Shift-Klick = Startpunkt, Hover = Vorschau,
+// Shift-Klick = Endpunkt und Auswahl abschließen.
 const calendar=document.getElementById("calendar");
-
-calendar.addEventListener("pointerdown",e=>{
-  if(e.button!==0)return;
-  const cell=e.target.closest(".day");
-  if(!cell)return;
-
-  drag={
-    anchor:cell.dataset.date,
-    current:cell.dataset.date,
-    x:e.clientX,
-    y:e.clientY,
-    moved:false
-  };
+calendar.addEventListener("pointermove",e=>{
+ if(!shiftAnchor||!e.shiftKey)return;
+ const cell=document.elementFromPoint(e.clientX,e.clientY)?.closest(".day");
+ if(!cell||!calendar.contains(cell))return;
+ const a=parseDate(shiftAnchor),b=parseDate(cell.dataset.date);
+ const start=a<b?a:b,end=a<b?b:a;
+ selectedDays.clear();
+ for(let d=start;d<=end;d=addDays(d,1))selectedDays.add(dateKey(d));
+ render();
 });
-
-document.addEventListener("pointermove",e=>{
-  if(!drag)return;
-  const distance=Math.hypot(e.clientX-drag.x,e.clientY-drag.y);
-  if(distance>5)drag.moved=true;
-  if(!drag.moved)return;
-
-  const target=document.elementFromPoint(e.clientX,e.clientY);
-  const cell=target?.closest(".day");
-  if(!cell||!calendar.contains(cell))return;
-
-  if(drag.current!==cell.dataset.date){
-    drag.current=cell.dataset.date;
-    const a=parseDate(drag.anchor);
-    const b=parseDate(drag.current);
-    const start=a<b?a:b;
-    const end=a<b?b:a;
-    selectedDays.clear();
-
-    for(let d=new Date(start);d<=end;d=addDays(d,1)){
-      selectedDays.add(dateKey(d));
-    }
-    selectedDay="";
-    render();
-  }
-});
-
-document.addEventListener("pointerup",()=>{
-  if(!drag)return;
-  if(drag.moved){
-    suppressClick=true;
-    render();
-    setTimeout(()=>{suppressClick=false},100);
-  }
-  drag=null;
-});
-
 calendar.addEventListener("click",e=>{
-  const cell=e.target.closest(".day");
-  if(!cell)return;
-  if(suppressClick)return;
-  selectDay(cell.dataset.date);
-});
-
-// Modalsteuerung
-function openModal(id){
-  document.getElementById(id).classList.add("open");
-}
-
-function closeModal(id){
-  document.getElementById(id).classList.remove("open");
-}
-
-document.querySelectorAll(".modal-backdrop").forEach(modal=>{
-  modal.addEventListener("click",e=>{
-    if(e.target===modal)closeModal(modal.id);
-  });
-});
-
-// ESC schließt Fenster und löscht Auswahl
-document.addEventListener("keydown",e=>{
-  if(e.key==="Escape"){
-    const open=document.querySelector(".modal-backdrop.open");
-    if(open){
-      closeModal(open.id);
-    }else{
-      clearSelection();
-    }
-  }
-});
-
-function openEventModal(event=null){
-  document.getElementById("eventForm").reset();
-  const edit=!!event;
-
-  document.getElementById("eventModalTitle").textContent=
-    edit?"Termin bearbeiten":"Termin hinzufügen";
-  document.getElementById("eventId").value=event?.id||"";
-  document.getElementById("eventTitle").value=event?.title||"";
-  document.getElementById("eventTime").value=event?.time||"";
-  document.getElementById("eventDescription").value=
-    event?.description||"";
-  document.getElementById("eventDateLabel").textContent=
-    formatDate(event?.date||selectedDate);
-
-  const select=document.getElementById("eventGroup");
-  select.innerHTML=data.groups.map(g=>
-    `<option value="${escapeHTML(g.id)}">${escapeHTML(g.name)}</option>`
-  ).join("");
-  if(event?.groupId)select.value=event.groupId;
-
-  document.getElementById("deleteEventBtn").style.visibility=
-    edit?"visible":"hidden";
-  openModal("eventModal");
-}
-
-document.getElementById("eventForm").addEventListener("submit",e=>{
-  e.preventDefault();
-  const id=document.getElementById("eventId").value;
-  const event={
-    id:id||makeId(),
-    date:selectedDate,
-    title:document.getElementById("eventTitle").value.trim(),
-    groupId:document.getElementById("eventGroup").value,
-    time:document.getElementById("eventTime").value,
-    description:document.getElementById("eventDescription").value.trim()
-  };
-  if(!event.title)return;
-
-  if(id){
-    const index=data.events.findIndex(e=>e.id===id);
-    if(index!==-1)data.events[index]=event;
-  }else data.events.push(event);
-
-  saveData();
-  closeModal("eventModal");
-  render();
-});
-
-function editEvent(id){
-  const event=data.events.find(e=>e.id===id);
-  if(!event)return;
-  selectedDate=event.date;
-  selectedDay=event.date;
-  currentDate=parseDate(event.date);
-  render();
-  openEventModal(event);
-}
-
-function deleteEvent(){
-  const id=document.getElementById("eventId").value;
-  if(!id||!confirm("Diesen Termin wirklich löschen?"))return;
-  data.events=data.events.filter(e=>e.id!==id);
-  saveData();
-  closeModal("eventModal");
-  render();
-}
-
-function openGroupModal(group=null){
-  document.getElementById("groupForm").reset();
-  document.getElementById("groupId").value=group?.id||"";
-  document.getElementById("groupName").value=group?.name||"";
-  document.getElementById("groupColor").value=group?.color||"#9385ff";
-  document.getElementById("groupModalTitle").textContent=
-    group?"Lerngruppe bearbeiten":"Neue Lerngruppe";
-  document.getElementById("deleteGroupBtn").style.visibility=
-    group?"visible":"hidden";
-  openModal("groupModal");
-}
-
-function editGroup(id){
-  const group=getGroup(id);
-  if(group)openGroupModal(group);
-}
-
-document.getElementById("groupForm").addEventListener("submit",e=>{
-  e.preventDefault();
-  const id=document.getElementById("groupId").value;
-  const name=document.getElementById("groupName").value.trim();
-  const color=document.getElementById("groupColor").value;
-  if(!name)return;
-
-  if(id){
-    const group=getGroup(id);
-    if(group){group.name=name;group.color=color;}
+ const cell=e.target.closest(".day");
+ if(!cell)return;
+ const key=cell.dataset.date;
+ if(e.shiftKey){
+  if(!shiftAnchor){
+   shiftAnchor=key;
+   selectedDays=new Set([key]);
   }else{
-    data.groups.push({id:makeId(),name,color});
+   const a=parseDate(shiftAnchor),b=parseDate(key);
+   const start=a<b?a:b,end=a<b?b:a;
+   selectedDays.clear();
+   for(let d=start;d<=end;d=addDays(d,1))selectedDays.add(dateKey(d));
+   shiftAnchor=null;
   }
-
-  saveData();
-  closeModal("groupModal");
+  selected="";
   render();
+  return;
+ }
+ shiftAnchor=null;
+ selectedDays.clear();
+ selected=key;
+ openEvent();
+ render();
+});
+document.addEventListener("keyup",e=>{
+ if(e.key==="Shift"&&shiftAnchor){
+  shiftAnchor=null;
+  render();
+ }
 });
 
-function deleteGroup(){
-  const id=document.getElementById("groupId").value;
-  if(!id)return;
-
-  if(data.events.some(e=>e.groupId===id)){
-    alert("Diese Gruppe hat noch Termine. Bitte lösche oder verschiebe diese zuerst.");
-    return;
-  }
-  if(!confirm("Lerngruppe wirklich löschen?"))return;
-
-  data.groups=data.groups.filter(g=>g.id!==id);
-  saveData();
-  closeModal("groupModal");
-  render();
+function assignDays(){
+ const gid=document.getElementById("bulkGroup").value,g=group(gid);
+ if(!g||!selectedDays.size)return;
+ let count=0;
+ for(const date of selectedDays){
+  if(data.events.some(e=>e.date===date&&e.groupId===gid&&e.title==="Lernen: "+g.name))continue;
+  data.events.push({id:id(),date,title:"Lernen: "+g.name,groupId:gid,time:"",description:""});
+  count++;
+ }
+ save();selectedDays.clear();shiftAnchor=null;selected="";
+ render();
+ alert(count+" Lerntag"+(count===1?"":"e")+" erstellt.");
 }
 
-// Start
-selectedDay=dateKey(new Date());
-selectedDate=selectedDay;
+// MODALS
+function openModal(id){document.getElementById(id).classList.add("open")}
+function closeModal(id){document.getElementById(id).classList.remove("open")}
+document.querySelectorAll(".modal-bg").forEach(el=>el.addEventListener("click",e=>{
+ if(e.target===el)closeModal(el.id);
+}));
+document.addEventListener("keydown",e=>{
+ if(e.key==="Escape"){
+  const modal=document.querySelector(".modal-bg.open");
+  if(modal)closeModal(modal.id);
+  else clearSelection();
+ }
+});
+
+function openEvent(event=null){
+ document.getElementById("eventForm").reset();
+ document.getElementById("eventModalTitle").textContent=event?"Termin bearbeiten":"Termin hinzufügen";
+ document.getElementById("eventId").value=event?.id||"";
+ document.getElementById("eventTitle").value=event?.title||"";
+ document.getElementById("eventTime").value=event?.time||"";
+ document.getElementById("eventDescription").value=event?.description||"";
+ document.getElementById("eventDate").textContent=fmt(event?.date||selected);
+ document.getElementById("eventGroup").innerHTML=data.groups.map(g=>
+  `<option value="${esc(g.id)}">${esc(g.name)}</option>`).join("");
+ if(event?.groupId)document.getElementById("eventGroup").value=event.groupId;
+ document.getElementById("deleteEventButton").style.visibility=event?"visible":"hidden";
+ openModal("eventModal");
+}
+function editEvent(eventId){
+ const e=data.events.find(x=>x.id===eventId);
+ if(!e)return;
+ selected=e.date;current=parseDate(e.date);render();openEvent(e);
+}
+document.getElementById("eventForm").addEventListener("submit",e=>{
+ e.preventDefault();
+ const event={
+  id:document.getElementById("eventId").value||id(),
+  date:selected,
+  title:document.getElementById("eventTitle").value.trim(),
+  groupId:document.getElementById("eventGroup").value,
+  time:document.getElementById("eventTime").value,
+  description:document.getElementById("eventDescription").value.trim()
+ };
+ if(!event.title)return;
+ const i=data.events.findIndex(x=>x.id===event.id);
+ if(i>=0)data.events[i]=event;else data.events.push(event);
+ save();closeModal("eventModal");render();
+});
+function deleteEvent(){
+ const eventId=document.getElementById("eventId").value;
+ if(!confirm("Termin löschen?"))return;
+ data.events=data.events.filter(e=>e.id!==eventId);
+ save();closeModal("eventModal");render();
+}
+
+function openGroup(g=null){
+ document.getElementById("groupForm").reset();
+ document.getElementById("groupId").value=g?.id||"";
+ document.getElementById("groupName").value=g?.name||"";
+ document.getElementById("groupColor").value=g?.color||"#9385ff";
+ document.getElementById("groupModalTitle").textContent=g?"Gruppe bearbeiten":"Neue Lerngruppe";
+ document.getElementById("deleteGroupButton").style.visibility=g?"visible":"hidden";
+ openModal("groupModal");
+}
+function editGroup(gid){const g=group(gid);if(g)openGroup(g)}
+document.getElementById("groupForm").addEventListener("submit",e=>{
+ e.preventDefault();
+ const gid=document.getElementById("groupId").value;
+ const name=document.getElementById("groupName").value.trim();
+ const color=document.getElementById("groupColor").value;
+ if(!name)return;
+ if(gid){const g=group(gid);if(g){g.name=name;g.color=color}}
+ else data.groups.push({id:id(),name,color});
+ save();closeModal("groupModal");render();
+});
+function deleteGroup(){
+ const gid=document.getElementById("groupId").value;
+ if(data.events.some(e=>e.groupId===gid)){
+  alert("Diese Gruppe enthält noch Termine. Bitte verschiebe oder lösche diese zuerst.");return;
+ }
+ if(!confirm("Gruppe löschen?"))return;
+ data.groups=data.groups.filter(g=>g.id!==gid);
+ save();closeModal("groupModal");render();
+}
+
+// JSON BACKUP
+function backup(){
+ return {format:"lernplaner-backup",version:1,groups:data.groups,events:data.events};
+}
+function exportData(){
+ const blob=new Blob([JSON.stringify(backup(),null,2)],{type:"application/json"});
+ const url=URL.createObjectURL(blob),a=document.createElement("a");
+ a.href=url;a.download="lernplaner-"+dateKey(new Date())+".json";
+ a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+function validate(d){
+ if(!d||d.format!=="lernplaner-backup"||d.version!==1||
+ !Array.isArray(d.groups)||!Array.isArray(d.events))throw Error("Unbekanntes Format oder nicht unterstützte Version.");
+ const ids=new Set();
+ for(const g of d.groups){
+  if(!g||typeof g.id!=="string"||!g.id.trim()||ids.has(g.id)||
+  typeof g.name!=="string"||!g.name.trim()||
+  typeof g.color!=="string"||!/^#[0-9a-f]{6}$/i.test(g.color))throw Error("Ungültige Lerngruppe.");
+  ids.add(g.id);
+ }
+ const eventIds=new Set();
+ for(const e of d.events){
+  if(!e||typeof e.id!=="string"||!e.id.trim()||eventIds.has(e.id)||
+  typeof e.title!=="string"||!e.title.trim()||
+  typeof e.date!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(e.date)||
+  dateKey(parseDate(e.date))!==e.date||
+  typeof e.groupId!=="string"||!ids.has(e.groupId)||
+  typeof e.time!=="string"||!/^$|^([01]\d|2[0-3]):[0-5]\d$/.test(e.time)||
+  typeof e.description!=="string")throw Error("Ungültiger Termin oder unbekannte Gruppe.");
+  eventIds.add(e.id);
+ }
+ return true;
+}
+document.getElementById("importFile").addEventListener("change",async e=>{
+ const file=e.target.files[0];if(!file)return;
+ try{
+  const d=JSON.parse(await file.text());
+  validate(d);
+  pendingImport=d;
+  document.getElementById("importInfo").textContent=
+   file.name+" · "+d.groups.length+" Gruppen · "+d.events.length+" Termine";
+  openModal("importModal");
+ }catch(err){alert("Import fehlgeschlagen: "+err.message)}
+ e.target.value="";
+});
+function confirmImport(){
+ if(!pendingImport)return;
+ const d=pendingImport;
+ if(document.getElementById("importMode").value==="replace"){
+  data=clone({groups:d.groups,events:d.events});
+ }else{
+  const groups=new Map(data.groups.map(g=>[g.id,g]));
+  d.groups.forEach(g=>groups.set(g.id,g));
+  const events=new Map(data.events.map(e=>[e.id,e]));
+  d.events.forEach(e=>events.set(e.id,e));
+  data={groups:[...groups.values()],events:[...events.values()]};
+ }
+ pendingImport=null;
+ save();clearSelection();selected=dateKey(new Date());
+ closeModal("importModal");render();
+ alert("Import erfolgreich abgeschlossen.");
+}
+
+// INITIALISIERUNG
 render();
 </script>
 </body>
