@@ -669,46 +669,49 @@ $("calendar").addEventListener("pointerover",ev=>{
   }
 });
 
-/* D-Taste aktiviert den Löschmodus */
-document.addEventListener("keydown",ev=>{
-  const target=ev.target;
-  const isTyping=target && (
+
+/* Tastatursteuerung für Auswahl und Löschen */
+document.addEventListener("keydown", ev => {
+  const target = ev.target;
+  const isTyping = target && (
     target.isContentEditable ||
-    ["INPUT","TEXTAREA","SELECT"].includes(target.tagName)
+    ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName)
   );
 
-  if(ev.key.toLowerCase()==="d" && !isTyping && !ev.repeat){
-    if(document.querySelector(".modal-backdrop.open"))return;
-    deleteMode=true;
+  // D einmal drücken: Löschmodus aktivieren
+  if (ev.key.toLowerCase() === "d" && !isTyping && !ev.repeat) {
+    if (document.querySelector(".modal-backdrop.open")) return;
+
+    deleteMode = !deleteMode;
+
+    if (!deleteMode) {
+      rangeAnchor = null;
+      rangeHover = null;
+    }
+
+    renderCalendar();
     ev.preventDefault();
   }
 
-  if(ev.key==="Escape"){
+  // Escape bricht jede Auswahl ab
+  if (ev.key === "Escape") {
     closeAllModals();
-    rangeAnchor=null;
-    rangeHover=null;
-    deleteMode=false;
+    rangeAnchor = null;
+    rangeHover = null;
+    deleteMode = false;
     renderCalendar();
   }
 });
 
-/* Beim Loslassen der Taste wird die Auswahl beendet */
-document.addEventListener("keyup",ev=>{
-  if(ev.key.toLowerCase()==="d"){
-    deleteMode=false;
-    if(!$("rangeModal").classList.contains("open")){
-      rangeAnchor=null;
-      rangeHover=null;
-      renderCalendar();
-    }
-  }
-
-  if(ev.key==="Shift" && !$("rangeModal").classList.contains("open")){
-    rangeAnchor=null;
-    rangeHover=null;
+// Shift-Auswahl bleibt wie bisher
+document.addEventListener("keyup", ev => {
+  if (ev.key === "Shift" && !$("rangeModal").classList.contains("open")) {
+    rangeAnchor = null;
+    rangeHover = null;
     renderCalendar();
   }
 });
+
 
 /* Event speichern */
 $("eventForm").addEventListener("submit",ev=>{
