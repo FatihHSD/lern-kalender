@@ -39,12 +39,15 @@ h1{font-size:25px;margin:0;font-weight:700;letter-spacing:-.5px}
 .day.today{border-color:var(--accent)}
 .day.selected{background:#30384e;border-color:var(--accent)}
 .day.range-preview{background:#343b51;border-color:#8494ed}
+.day.delete-preview{background:#512d35;border-color:#ef7777}
 .day-number{font-size:12px;color:#c5cada;margin-bottom:5px}
 .day.today .day-number{color:#aab7ff;font-weight:800}
+.day.delete-preview .day-number{color:#ffaaaa;font-weight:800}
 .event{font-size:11px;padding:3px 5px;border-radius:5px;margin:3px 0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.35;cursor:pointer}
 .event:hover{filter:brightness(1.2)}
 .more-events{font-size:10px;color:var(--muted)}
-.calendar-help{font-size:12px;color:var(--muted);margin-top:12px}
+.calendar-help{font-size:12px;color:var(--muted);margin-top:12px;line-height:1.8}
+.calendar-help .delete-hint{color:#ef9999}
 .right-col{display:grid;gap:18px}
 .next-exam{background:var(--panel2);border:1px solid var(--border);border-radius:11px;padding:14px;margin-top:12px}
 .eyebrow{font-size:10px;letter-spacing:1px;color:var(--muted);font-weight:700}
@@ -129,7 +132,8 @@ h1{font-size:25px;margin:0;font-weight:700;letter-spacing:-.5px}
       </div>
       <div class="calendar" id="calendar"></div>
       <div class="calendar-help">
-        Tipp: Halte <strong>Shift</strong> gedrückt und klicke auf den ersten und letzten Tag eines Zeitraums, um mehrere Lerntage anzulegen.
+        <div> <strong>Shift halten:</strong> Ersten und letzten Tag anklicken, um Lerntage anzulegen.</div>
+        <div class="delete-hint"><strong>D halten:</strong> Ersten und letzten Tag anklicken, um alle Einträge im Zeitraum zu löschen.</div>
       </div>
     </section>
 
@@ -159,7 +163,6 @@ h1{font-size:25px;margin:0;font-weight:700;letter-spacing:-.5px}
   </main>
 </div>
 
-<!-- Termin bearbeiten/anlegen -->
 <div class="modal-backdrop" id="eventModal">
   <div class="modal">
     <h2 id="eventModalTitle">Termin hinzufügen</h2>
@@ -201,7 +204,6 @@ h1{font-size:25px;margin:0;font-weight:700;letter-spacing:-.5px}
   </div>
 </div>
 
-<!-- Fachgruppe -->
 <div class="modal-backdrop" id="groupModal">
   <div class="modal">
     <h2 id="groupModalTitle">Fach hinzufügen</h2>
@@ -223,7 +225,6 @@ h1{font-size:25px;margin:0;font-weight:700;letter-spacing:-.5px}
   </div>
 </div>
 
-<!-- Zeitraum-Auswahl -->
 <div class="modal-backdrop" id="rangeModal">
   <div class="modal">
     <h2>Lerntage für Zeitraum anlegen</h2>
@@ -244,7 +245,6 @@ h1{font-size:25px;margin:0;font-weight:700;letter-spacing:-.5px}
   </div>
 </div>
 
-<!-- Termin-Details -->
 <div class="modal-backdrop" id="detailModal">
   <div class="modal">
     <h2 id="detailTitle"></h2>
@@ -256,7 +256,6 @@ h1{font-size:25px;margin:0;font-weight:700;letter-spacing:-.5px}
   </div>
 </div>
 
-<!-- JSON Import -->
 <div class="modal-backdrop" id="importModal">
   <div class="modal">
     <h2>JSON importieren</h2>
@@ -281,6 +280,7 @@ h1{font-size:25px;margin:0;font-weight:700;letter-spacing:-.5px}
     </div>
   </div>
 </div>
+
 <div class="toast" id="toast"></div>
 
 <script>
@@ -290,6 +290,7 @@ h1{font-size:25px;margin:0;font-weight:700;letter-spacing:-.5px}
 const STORAGE_KEY = "meinLernplaner_v2";
 const $ = id => document.getElementById(id);
 const uid = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36)+Math.random().toString(36).slice(2));
+
 const todayISO = () => {
   const d = new Date();
   return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
@@ -308,6 +309,7 @@ let viewDate = new Date();
 let selectedDate = todayISO();
 let rangeAnchor = null;
 let rangeHover = null;
+let deleteMode = false;
 let activeDetailId = null;
 
 function loadData(){
@@ -384,15 +386,20 @@ function renderCalendar(){
     if(d.getMonth()!==m) classes.push("outside");
     if(iso===today) classes.push("today");
     if(iso===selectedDate) classes.push("selected");
+
     if(rangeAnchor && rangeHover){
       const a=rangeAnchor<rangeHover?rangeAnchor:rangeHover;
       const b=rangeAnchor<rangeHover?rangeHover:rangeAnchor;
-      if(iso>=a && iso<=b) classes.push("range-preview");
+      if(iso>=a && iso<=b){
+        classes.push(deleteMode?"delete-preview":"range-preview");
+      }
     }
+
     const eventHTML=events.slice(0,3).map(e=>{
       const c=groupColor(e.groupId);
       return `<div class="event" data-event-id="${escapeHTML(e.id)}" style="background:${c}28;color:${c}" title="${escapeHTML(e.title)}">${escapeHTML(e.title)}</div>`;
     }).join("");
+
     html+=`<div class="${classes.join(" ")}" data-date="${iso}">
       <div class="day-number">${d.getDate()}</div>
       ${eventHTML}
@@ -407,6 +414,7 @@ function renderDashboard(){
   const exams=data.events.filter(e=>e.type==="exam" && e.date>=today)
     .sort((a,b)=>a.date.localeCompare(b.date)||(a.time||"").localeCompare(b.time||""));
   const next=exams[0];
+
   if(next){
     const days=Math.max(0,Math.ceil((parseDate(next.date)-parseDate(today))/86400000));
     $("nextExam").innerHTML=`
@@ -501,6 +509,7 @@ function createRange(){
   const a=rangeAnchor<rangeHover?rangeAnchor:rangeHover;
   const b=rangeAnchor<rangeHover?rangeHover:rangeAnchor;
   let count=0;
+
   for(let d=parseDate(a);isoDate(d)<=b;d.setDate(d.getDate()+1)){
     const date=isoDate(d);
     if(!data.events.some(e=>e.date===date && e.type==="study" && e.groupId===groupId)){
@@ -508,8 +517,49 @@ function createRange(){
       count++;
     }
   }
-  saveData();rangeAnchor=null;rangeHover=null;closeModal("rangeModal");render();
+
+  saveData();
+  rangeAnchor=null;rangeHover=null;closeModal("rangeModal");render();
   toast(`${count} Lerntag${count===1?"":"e"} angelegt.`);
+}
+
+/* NEU: Alle Einträge innerhalb eines ausgewählten Zeitraums löschen */
+function deleteRange(){
+  if(!rangeAnchor || !rangeHover)return;
+
+  const a=rangeAnchor<rangeHover?rangeAnchor:rangeHover;
+  const b=rangeAnchor<rangeHover?rangeHover:rangeAnchor;
+
+  const matching=data.events.filter(e=>e.date>=a && e.date<=b);
+  const dayCount=Math.round((parseDate(b)-parseDate(a))/86400000)+1;
+
+  if(matching.length===0){
+    toast("In diesem Zeitraum gibt es keine Einträge.");
+    rangeAnchor=null;rangeHover=null;deleteMode=false;
+    renderCalendar();
+    return;
+  }
+
+  const message=
+    `Möchtest du wirklich ALLE Einträge in diesem Zeitraum löschen?\n\n`+
+    `Zeitraum: ${formatDate(a)} bis ${formatDate(b)}\n`+
+    `Ausgewählte Tage: ${dayCount}\n`+
+    `Zu löschende Einträge: ${matching.length}\n\n`+
+    `Dabei werden sowohl Klausuren als auch Lerntage gelöscht.`;
+
+  if(!confirm(message)){
+    rangeAnchor=null;rangeHover=null;deleteMode=false;
+    renderCalendar();
+    return;
+  }
+
+  const ids=new Set(matching.map(e=>e.id));
+  data.events=data.events.filter(e=>!ids.has(e.id));
+
+  saveData();
+  rangeAnchor=null;rangeHover=null;deleteMode=false;
+  render();
+  toast(`${matching.length} Einträge gelöscht.`);
 }
 
 function exportJSON(){
@@ -520,15 +570,20 @@ function exportJSON(){
   document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
   toast("JSON-Backup wurde erstellt.");
 }
+
 async function importJSON(){
   let raw=$("importText").value.trim();
   const file=$("importFile").files[0];
+
   if(file){
-    try{raw=await file.text()}catch(e){toast("Datei konnte nicht gelesen werden.");return}
+    try{raw=await file.text()}
+    catch(e){toast("Datei konnte nicht gelesen werden.");return}
   }
   if(!raw){toast("Bitte wähle eine Datei aus oder füge JSON ein.");return}
+
   try{
     const imported=normalizeData(JSON.parse(raw));
+
     if($("importMode").value==="replace"){
       data=imported;
     }else{
@@ -539,6 +594,7 @@ async function importJSON(){
         if(!existing){existing={...g,id:uid()};data.groups.push(existing)}
         groupMap.set(g.id,existing.id);
       });
+
       imported.events.forEach(e=>{
         const mappedGroup=groupMap.get(e.groupId)||"";
         const exists=data.events.some(x=>x.id===e.id) ||
@@ -546,6 +602,7 @@ async function importJSON(){
         if(!exists)data.events.push({...e,id:uid(),groupId:mappedGroup});
       });
     }
+
     saveData();render();closeModal("importModal");
     $("importText").value="";$("importFile").value="";
     toast("Daten erfolgreich importiert.");
@@ -554,14 +611,33 @@ async function importJSON(){
 
 // Kalenderinteraktionen
 $("calendar").addEventListener("click",ev=>{
-  const eventEl=ev.target.closest("[data-event-id]");
-  if(eventEl){showDetails(eventEl.dataset.eventId);return}
   const day=ev.target.closest(".day");
   if(!day)return;
   const date=day.dataset.date;
+
+  /* Löschmodus hat Vorrang vor normalen Terminklicks */
+  if(deleteMode){
+    if(!rangeAnchor){
+      rangeAnchor=date;
+      rangeHover=date;
+      selectedDate=date;
+      renderCalendar();
+    }else{
+      rangeHover=date;
+      deleteRange();
+    }
+    return;
+  }
+
+  const eventEl=ev.target.closest("[data-event-id]");
+  if(eventEl){showDetails(eventEl.dataset.eventId);return}
+
   if(ev.shiftKey){
     if(!rangeAnchor){
-      rangeAnchor=date;rangeHover=date;selectedDate=date;renderCalendar();
+      rangeAnchor=date;
+      rangeHover=date;
+      selectedDate=date;
+      renderCalendar();
     }else{
       rangeHover=date;
       const a=rangeAnchor<date?rangeAnchor:date;
@@ -572,106 +648,184 @@ $("calendar").addEventListener("click",ev=>{
       openModal("rangeModal");
     }
   }else{
-    rangeAnchor=null;rangeHover=null;selectedDate=date;
-    viewDate=parseDate(date);renderCalendar();
+    rangeAnchor=null;
+    rangeHover=null;
+    selectedDate=date;
+    viewDate=parseDate(date);
+    renderCalendar();
     openEvent(null,date);
   }
 });
+
+/* Vorschau beim Bewegen über die Tage */
 $("calendar").addEventListener("pointerover",ev=>{
-  if(!rangeAnchor || !ev.shiftKey)return;
+  if(!rangeAnchor)return;
+  if(!deleteMode && !ev.shiftKey)return;
+
   const day=ev.target.closest(".day");
-  if(day){rangeHover=day.dataset.date;renderCalendar()}
-});
-document.addEventListener("keydown",ev=>{
-  if(ev.key==="Escape"){
-    closeAllModals();rangeAnchor=null;rangeHover=null;renderCalendar();
-  }
-});
-document.addEventListener("keyup",ev=>{
-  if(ev.key==="Shift" && ! $("rangeModal").classList.contains("open")){
-    rangeAnchor=null;rangeHover=null;renderCalendar();
+  if(day){
+    rangeHover=day.dataset.date;
+    renderCalendar();
   }
 });
 
-// Event speichern
+/* D-Taste aktiviert den Löschmodus */
+document.addEventListener("keydown",ev=>{
+  const target=ev.target;
+  const isTyping=target && (
+    target.isContentEditable ||
+    ["INPUT","TEXTAREA","SELECT"].includes(target.tagName)
+  );
+
+  if(ev.key.toLowerCase()==="d" && !isTyping && !ev.repeat){
+    if(document.querySelector(".modal-backdrop.open"))return;
+    deleteMode=true;
+    ev.preventDefault();
+  }
+
+  if(ev.key==="Escape"){
+    closeAllModals();
+    rangeAnchor=null;
+    rangeHover=null;
+    deleteMode=false;
+    renderCalendar();
+  }
+});
+
+/* Beim Loslassen der Taste wird die Auswahl beendet */
+document.addEventListener("keyup",ev=>{
+  if(ev.key.toLowerCase()==="d"){
+    deleteMode=false;
+    if(!$("rangeModal").classList.contains("open")){
+      rangeAnchor=null;
+      rangeHover=null;
+      renderCalendar();
+    }
+  }
+
+  if(ev.key==="Shift" && !$("rangeModal").classList.contains("open")){
+    rangeAnchor=null;
+    rangeHover=null;
+    renderCalendar();
+  }
+});
+
+/* Event speichern */
 $("eventForm").addEventListener("submit",ev=>{
   ev.preventDefault();
   const id=$("eventId").value;
   const item={
-    id:id||uid(),type:$("eventType").value,
+    id:id||uid(),
+    type:$("eventType").value,
     title:$("eventTitle").value.trim(),
     groupId:$("eventGroup").value,
     date:$("eventDate").value,
     time:$("eventTime").value,
     description:$("eventDescription").value.trim()
   };
+
   if(!item.title||!item.date){toast("Bitte Titel und Datum ausfüllen.");return}
+
   if(id){
     const index=data.events.findIndex(e=>e.id===id);
     if(index>=0)data.events[index]=item;
   }else data.events.push(item);
-  selectedDate=item.date;viewDate=parseDate(item.date);
-  saveData();render();closeModal("eventModal");toast("Termin gespeichert.");
+
+  selectedDate=item.date;
+  viewDate=parseDate(item.date);
+  saveData();render();closeModal("eventModal");
+  toast("Termin gespeichert.");
 });
+
 $("deleteEventBtn").addEventListener("click",()=>{
   const id=$("eventId").value;
   if(!id||!confirm("Diesen Termin wirklich löschen?"))return;
   data.events=data.events.filter(e=>e.id!==id);
-  saveData();render();closeModal("eventModal");toast("Termin gelöscht.");
+  saveData();render();closeModal("eventModal");
+  toast("Termin gelöscht.");
 });
 
-// Fach speichern
+/* Fach speichern */
 $("groupForm").addEventListener("submit",ev=>{
   ev.preventDefault();
   const id=$("groupId").value;
   const name=$("groupName").value.trim();
   const color=safeColor($("groupColor").value);
   if(!name)return;
+
   if(id){
-    const g=groupById(id);if(g){g.name=name;g.color=color}
-    data.events.forEach(e=>{if(e.groupId===id && e.title===groupName(id))e.title=name});
-  }else data.groups.push({id:uid(),name,color});
-  saveData();render();closeModal("groupModal");toast("Fach gespeichert.");
+    const g=groupById(id);
+    if(g){
+      const oldName=g.name;
+      g.name=name;
+      g.color=color;
+      data.events.forEach(e=>{
+        if(e.groupId===id && e.title===oldName)e.title=name;
+      });
+    }
+  }else{
+    data.groups.push({id:uid(),name,color});
+  }
+
+  saveData();render();closeModal("groupModal");
+  toast("Fach gespeichert.");
 });
 
-// Gruppenaktionen
+/* Gruppenaktionen */
 $("groupsList").addEventListener("click",ev=>{
   const edit=ev.target.closest("[data-edit-group]");
   const del=ev.target.closest("[data-delete-group]");
+
   if(edit){openGroup(groupById(edit.dataset.editGroup));return}
+
   if(del){
-    const g=groupById(del.dataset.deleteGroup);if(!g)return;
+    const g=groupById(del.dataset.deleteGroup);
+    if(!g)return;
+
     if(!confirm(`Fach „${g.name}“ löschen? Zugehörige Termine bleiben erhalten, verlieren aber die Fachzuordnung.`))return;
+
     data.groups=data.groups.filter(x=>x.id!==g.id);
     data.events.forEach(e=>{if(e.groupId===g.id)e.groupId=""});
     saveData();render();toast("Fach gelöscht.");
   }
 });
 
-// Buttons
-$("prevMonth").addEventListener("click",()=>{viewDate.setMonth(viewDate.getMonth()-1);renderCalendar()});
-$("nextMonth").addEventListener("click",()=>{viewDate.setMonth(viewDate.getMonth()+1);renderCalendar()});
-$("todayBtn").addEventListener("click",()=>{viewDate=new Date();selectedDate=todayISO();renderCalendar()});
+/* Buttons */
+$("prevMonth").addEventListener("click",()=>{
+  viewDate.setMonth(viewDate.getMonth()-1);
+  renderCalendar();
+});
+$("nextMonth").addEventListener("click",()=>{
+  viewDate.setMonth(viewDate.getMonth()+1);
+  renderCalendar();
+});
+$("todayBtn").addEventListener("click",()=>{
+  viewDate=new Date();
+  selectedDate=todayISO();
+  renderCalendar();
+});
 $("addEventBtn").addEventListener("click",()=>openEvent(null,selectedDate));
 $("addGroupBtn").addEventListener("click",()=>openGroup());
 $("exportBtn").addEventListener("click",exportJSON);
 $("importBtn").addEventListener("click",()=>openModal("importModal"));
 $("doImportBtn").addEventListener("click",importJSON);
 $("createRangeBtn").addEventListener("click",createRange);
+
 $("editDetailBtn").addEventListener("click",()=>{
   const e=data.events.find(x=>x.id===activeDetailId);
   if(e)openEvent(e);
 });
+
 document.querySelectorAll("[data-close]").forEach(btn=>{
   btn.addEventListener("click",()=>closeModal(btn.dataset.close));
 });
+
 document.querySelectorAll(".modal-backdrop").forEach(backdrop=>{
   backdrop.addEventListener("click",ev=>{
     if(ev.target===backdrop)closeModal(backdrop.id);
   });
 });
 
-// JSON-Datei direkt in das Textfeld laden
 $("importFile").addEventListener("change",async()=>{
   const file=$("importFile").files[0];
   if(!file)return;
@@ -679,9 +833,10 @@ $("importFile").addEventListener("change",async()=>{
   catch(e){toast("Datei konnte nicht gelesen werden.")}
 });
 
-// Start
+/* Start */
 loadData();
 render();
+
 })();
 </script>
 </body>
